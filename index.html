@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dotazník Piatich Aspektov Všímavosti (FFMQ) | Dotazník</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Merriweather:ital,wght@0,300;0,700;1,300&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #124D4A;
+            --accent-color: #1F6E6A;
+            --bg-soft: #F5F7F6;
+            --teal-pale: #E8F1EF;
+            --line: #DCE5E2;
+            --clay: #A84A34;
+            --amber: #B6762A;
+        }
+        body {
+            font-family: 'Lato', sans-serif;
+            background-color: var(--bg-soft);
+            color: #333;
+            padding-bottom: 50px;
+        }
+        h1, h2, h3, h4 {
+            font-family: 'Merriweather', serif;
+        }
+        
+        /* Hlavička */
+        .app-header {
+            background: white;
+            border-bottom: 4px solid var(--accent-color);
+            padding: 20px 0;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+            margin-bottom: 40px;
+        }
+        
+        /* Karta otázky */
+        .question-card {
+            background: white;
+            border: 1px solid var(--line);
+            border-left: 4px solid transparent;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .question-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border-left-color: var(--accent-color);
+        }
+        .question-text {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        /* --- Elegantná škála: kotvenie iba krajných bodov + dynamický popisok --- */
+        .option-caption { min-height: 18px; text-align: center; font-size: 13px; font-weight: 600; color: var(--accent-color); margin-bottom: 10px; }
+        .option-track { position: relative; padding: 0 4px; max-width: 380px; margin: 0 auto; }
+        .option-track::before { content: ''; position: absolute; top: 19px; left: 19px; right: 19px; height: 2px; background: var(--line); z-index: 0; }
+        .option-row { position: relative; display: flex; justify-content: space-between; z-index: 1; }
+        .option-circle {
+            width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff;
+            color: #667; display: flex; align-items: center; justify-content: center; font-weight: 700;
+            font-size: 0.85rem; cursor: pointer; transition: all 0.15s ease; margin: 0 auto;
+        }
+        .option-circle:hover { border-color: var(--accent-color); }
+        .btn-check:checked + .option-circle {
+            background-color: var(--primary-color) !important; border-color: var(--primary-color) !important; color: #fff !important;
+            transform: scale(1.08); box-shadow: 0 4px 10px rgba(18,77,74,0.25);
+        }
+        .option-endpoints { display: flex; justify-content: space-between; margin-top: 8px; max-width: 380px; margin-left: auto; margin-right: auto; }
+        .option-endpoints span { font-size: 11px; color: #999; max-width: 130px; line-height: 1.3; }
+        .option-endpoints span:last-child { text-align: right; }
+
+        /* Výsledky */
+        #results-section {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        .score-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+        .total-score-box {
+            text-align: center;
+            background: var(--teal-pale);
+            color: var(--primary-color);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .total-score-number {
+            font-size: 3rem;
+            font-weight: bold;
+            line-height: 1;
+            font-family: 'Merriweather', serif;
+        }
+        
+        /* Interpretácie */
+        .interpretation-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            background: #fff;
+            border: 1px solid var(--line);
+        }
+        .dim-title {
+            font-weight: bold;
+            color: var(--primary-color);
+            display: flex;
+            justify-content: space-between;
+        }
+        .dim-desc {
+            font-size: 0.9rem;
+            color: #555;
+            margin-top: 5px;
+        }
+        .recommendation {
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: var(--primary-color);
+            background: var(--teal-pale);
+            padding: 8px;
+            border-radius: 4px;
+        }
+
+        #copyResultsBtn.copy-success {
+            background-color: var(--primary-color) !important;
+            color: #fff !important;
+            border-color: var(--primary-color) !important;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            .app-header { border-bottom: 1px solid #000; box-shadow: none; margin-bottom: 20px; }
+            body { background: white; }
+            .question-card { break-inside: avoid; border: none; padding: 0; margin-bottom: 10px; }
+            #questions-form { display: none; }
+            #intro-text { display: none; }
+            #results-section { display: block !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Hlavička -->
+    <header class="app-header">
+        <div class="container d-flex align-items-center justify-content-center flex-column flex-md-row gap-3">
+            <div class="text-center text-md-start">
+                <h2 class="m-0 fw-bold" style="color: var(--primary-color);">FFMQ-SK</h2>
+                <small class="text-muted">Five Facet Mindfulness Questionnaire | Baer et al., 2006</small>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <!-- Úvodný text -->
+        <div class="row justify-content-center mb-4" id="intro-text">
+            <div class="col-lg-8 text-center">
+                <p class="lead text-muted">
+                    Prečítajte si pozorne každé tvrdenie a označte, do akej miery pre vás dané tvrdenie <strong>všeobecne platí</strong>.
+                </p>
+                <div class="d-flex justify-content-between px-4 text-muted small fst-italic">
+                    <span>1 = Nikdy alebo zriedka</span>
+                    <span>5 = Veľmi často alebo vždy</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulár s otázkami -->
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <form id="ffmq-form">
+                    <div id="questions-container">
+                        <!-- Otázky budú vygenerované JavaScriptom -->
+                    </div>
+
+                    <div class="text-center mt-4 mb-5">
+                        <button type="button" class="btn btn-primary btn-lg px-5 rounded-pill shadow" onclick="calculateResults()">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:-3px;"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="16" y2="18"/><line x1="8" y1="18" x2="8" y2="18"/><line x1="12" y1="18" x2="12" y2="18"/></svg> Vyhodnotiť Všímavosť
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Sekcia Výsledkov -->
+        <div id="results-section">
+            <div class="row justify-content-center">
+                <div class="col-lg-10">
+                    
+                    <h3 class="text-center mb-4">Profil Všímavosti</h3>
+
+                    <!-- Celkové skóre a Graf -->
+                    <div class="row">
+                        <!-- Ľavá strana: Graf -->
+                        <div class="col-md-7 mb-4">
+                            <div class="score-card h-100">
+                                <h5 class="text-center mb-3">5 Aspektov Všímavosti</h5>
+                                <canvas id="resultsChart"></canvas>
+                                <p class="text-center small text-muted mt-2">
+                                    Čím väčšia plocha grafu, tým vyššia úroveň celkovej všímavosti.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Pravá strana: Celkové skóre a zhrnutie -->
+                        <div class="col-md-5 mb-4">
+                            <div class="score-card h-100 d-flex flex-column justify-content-center">
+                                <div class="total-score-box">
+                                    <div class="text-uppercase small fw-bold mb-2">Celkové Skóre FFMQ</div>
+                                    <div class="total-score-number" id="total-score-display">-</div>
+                                    <div class="mt-2 small" id="total-score-text">Priemerná úroveň</div>
+                                </div>
+                                <div class="alert alert-light border small">
+                                    <strong>O čom to hovorí?</strong><br>
+                                    Všímavosť (Mindfulness) je schopnosť venovať pozornosť prítomnému okamihu bez hodnotenia. 
+                                    Vyššie skóre (4.0 - 5.0) naznačuje silne rozvinutú schopnosť byť "tu a teraz".
+                                </div>
+                                <div class="mt-auto">
+                                    <button id="copyResultsBtn" class="btn btn-outline-dark w-100 mt-2 no-print" onclick="copyResultsAsText()">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:-3px;"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg> Kopírovať výsledok
+                                    </button>
+                                    <button class="btn btn-outline-dark w-100 mt-2 no-print" onclick="window.print()">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:-3px;"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Uložiť ako PDF / Tlačiť
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detailná Interpretácia -->
+                    <div class="score-card">
+                        <h4 class="mb-4 border-bottom pb-2">Analýza aspektov</h4>
+                        <div id="interpretations-container">
+                            <!-- Interpretácie vygenerované JS -->
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-4 no-print">
+                        <button class="btn btn-secondary btn-sm" onclick="location.reload()">Vyplniť znova (Reset)</button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Chart.js pre grafy -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        // Preklad otázok z FFMQ-CZ do slovenčiny
+        const questions = [
+            "1. Keď kráčam, vedome si všímám telesné pocity vznikajúce pri pohybe.",
+            "2. Ľahko nachádzam slová na opísanie svojich pocitov.",
+            "3. Kritizujem sa za to, že mám nezmyselné alebo nevhodné emócie.",
+            "4. Uvedomujem si svoje pocity a emócie bez toho, aby som na ne musel reagovať.",
+            "5. Keď robím rôzne veci, myšlienkami sa túlam inde a som ľahko nepozorný/á.",
+            "6. Keď sa sprchujem alebo kúpem, uvedomujem si pocity vznikajúce pri kontakte vody s mojím telom.",
+            "7. Ľahko dokážem svoje presvedčenia, názory a očakávania vyjadriť slovami.",
+            "8. Nevenujem pozornosť tomu, čo robím, pretože sa oddávam dennému snívaniu, robím si starosti alebo som duchom neprítomný/á.",
+            "9. Pozorujem svoje pocity bez toho, aby som sa nimi nechal/a uniesť.",
+            "10. Hovorím si, že by som sa nemal/a cítiť tak, ako sa cítim.",
+            "11. Uvedomujem si, ako jedlo a pitie ovplyvňujú moje myšlienky, telesné pocity a emócie.",
+            "12. Je pre mňa ťažké nájsť slová a opísať, čo si myslím.",
+            "13. Ľahko sa prestanem sústrediť a som roztržitý/á.",
+            "14. Myslím si, že niektoré moje myšlienky sú zlé alebo nie sú normálne a nemal/a by som takto premýšľať.",
+            "15. Venujem pozornosť vnemom ako je vietor vo vlasoch alebo dotyk slnečných lúčov na mojej tvári.",
+            "16. Mám ťažkosti nájsť správne slová na vyjadrenie toho, čo prežívam.",
+            "17. Posudzujem, či sú moje myšlienky dobré alebo zlé.",
+            "18. Zdá sa mi ťažké zostať sústredený/á na to, čo sa deje v prítomnosti.",
+            "19. Keď mám úzkostné myšlienky alebo predstavy, 'poodstúpim' od nich a som si týchto myšlienok vedomý/á bez toho, aby ma premohli.",
+            "20. Venujem pozornosť zvukom ako je tikot hodín, čvirikanie vtákov alebo hluk prechádzajúcich áut.",
+            "21. V ťažkých situáciách sa dokážem zastaviť predtým, než začnem reagovať.",
+            "22. Keď mám nejaký pocit v tele, nie je pre mňa ľahké ho opísať, pretože nemôžem nájsť vhodné slová.",
+            "23. Zdá sa, že väčšinu vecí robím automaticky bez toho, aby som si nejako zvlášť uvedomoval/a to, čo robím.",
+            "24. Keď mám úzkostné myšlienky alebo predstavy, zvyčajne sa čoskoro zase upokojím.",
+            "25. Hovorím si, že by som nemal/a premýšľať tak, ako premýšľam.",
+            "26. Všímam si pachy a vône vecí.",
+            "27. Dokonca aj keď sa cítim veľmi rozrušený/á, dokážem nájsť spôsob, ako to vyjadriť slovami.",
+            "28. Ženiem sa z jednej aktivity do druhej bez toho, aby som bol/a k týmto aktivitám naozaj pozorný/á.",
+            "29. Keď mám úzkostné myšlienky alebo predstavy, zvyčajne som schopný/á ich len zaznamenať bez toho, aby som reagoval/a.",
+            "30. Myslím si, že niektoré moje city sú zlé alebo nevhodné a nemal/a by som ich cítiť.",
+            "31. Všímam si vizuálne prvky v umení alebo v prírode, ako napríklad farby, tvary, štruktúry alebo vzory svetla a tieňa.",
+            "32. Mám prirodzenú tendenciu vyjadrovať svoje zážitky slovami.",
+            "33. Keď mám úzkostné myšlienky alebo predstavy, zvyčajne ich jednoducho len zaznamenám a nechám ich tak.",
+            "34. Vykonávam svoju prácu alebo povinnosti automaticky bez toho, aby som si uvedomoval/a, čo vlastne robím.",
+            "35. Keď mám úzkostné myšlienky alebo predstavy, zvyčajne hodnotím sám seba, či som dobrý alebo zlý, podľa toho, o akú myšlienku alebo predstavu ide.",
+            "36. Venujem pozornosť tomu, ako moje emócie pôsobia na moje myšlienky a správanie.",
+            "37. Zvyčajne môžem veľmi detailne opísať, ako sa práve cítim.",
+            "38. Pristihujem sa, ako robím veci bez toho, aby som dával pozor.",
+            "39. Keď mám nerozumné myšlienky, odsudzujem sa za to."
+        ];
+
+        // Definícia 5 aspektov (subškál)
+        // Reverse (reverzné položky) sú označené v PDF tak, že 1=5, 2=4 atď.
+        
+        // 1. POZOROVANIE (Observe)
+        // Položky: 1, 6, 11, 15, 20, 26, 31, 36 (všetky priamo skórované)
+        
+        // 2. POPISOVANIE (Describe)
+        // Položky: 2, 7, 12R, 16R, 22R, 27, 32, 37 (R = reverzné)
+        
+        // 3. KONANIE S UVEDOMENÍM (Act with Awareness)
+        // Položky: 5R, 8R, 13R, 18R, 23R, 28R, 34R, 38R (všetky reverzné)
+        
+        // 4. NEHODNOTENIE vnútornej skúsenosti (Non-judge)
+        // Položky: 3R, 10R, 14R, 17R, 25R, 30R, 35R, 39R (všetky reverzné)
+        
+        // 5. NEREAGOVANIE na vnútornú skúsenosť (Non-react)
+        // Položky: 4, 9, 19, 21, 24, 29, 33 (všetky priamo skórované)
+
+        const subscales = {
+            OBS: { 
+                name: "Pozorovanie", 
+                items: [1, 6, 11, 15, 20, 26, 31, 36], 
+                reverse: [],
+                desc: "Schopnosť všímať si vnemy (zrakové, sluchové, telesné) a pocity v prítomnom okamihu.", 
+                tip: "Skúste si raz denne vedome vychutnať jedlo, sprchu alebo prechádzku so zapojením všetkých zmyslov." 
+            },
+            DES: { 
+                name: "Popisovanie", 
+                items: [2, 7, 12, 16, 22, 27, 32, 37], 
+                reverse: [12, 16, 22],
+                desc: "Schopnosť nájsť slová pre svoje vnútorné prežívanie a vyjadriť pocity.", 
+                tip: "Keď cítite emóciu, skúste ju pomenovať čo najpresnejšie (napr. nie len 'zlo', ale 'sklamanie zmiešané s hnevom')." 
+            },
+            ACT: { 
+                name: "Konanie s uvedomením", 
+                items: [5, 8, 13, 18, 23, 28, 34, 38], 
+                reverse: [5, 8, 13, 18, 23, 28, 34, 38], // Všetky sú reverzné
+                desc: "Schopnosť sústrediť sa na to, čo práve robíte, namiesto fungovania na 'autopilota'.", 
+                tip: "Pri bežných činnostiach (umývanie riadu, čistenie zubov) vráťte pozornosť k činnosti vždy, keď myseľ odbehne." 
+            },
+            NJ: { 
+                name: "Nehodnotenie", 
+                items: [3, 10, 14, 17, 25, 30, 35, 39], 
+                reverse: [3, 10, 14, 17, 25, 30, 35, 39], // Všetky reverzné
+                desc: "Schopnosť prijať svoje myšlienky a pocity bez toho, aby sme ich (alebo seba) odsudzovali.", 
+                tip: "Keď si všimnete, že sa kritizujete, povedzte si: 'Toto je len myšlienka, nie fakt.' Prijmite ju a nechajte ísť." 
+            },
+            NR: { 
+                name: "Nereagovanie", 
+                items: [4, 9, 19, 21, 24, 29, 33], 
+                reverse: [],
+                desc: "Schopnosť nechať myšlienky a pocity prichádzať a odchádzať bez toho, aby nás strhli.", 
+                tip: "Predstavte si, že vaše myšlienky sú ako vlny. Nemusíte sa do každej vrhnúť, môžete ich pozorovať z brehu." 
+            }
+        };
+
+        // Generovanie otázok
+        function renderQuestions() {
+            const container = document.getElementById("questions-container");
+            questions.forEach((q, index) => {
+                const qNum = index + 1;
+                const html = `
+                    <div class="question-card">
+                        <div class="question-text">${q}</div>
+                        <div id="caption_q${qNum}" class="option-caption">&nbsp;</div>
+                        <div class="option-track">
+                            <div class="option-row">
+                                ${[1, 2, 3, 4, 5].map(val => `
+                                    <label class="d-block">
+                                        <input type="radio" class="btn-check" name="q${qNum}" id="q${qNum}_${val}" value="${val}" data-label="${getLabel(val)}" onchange="updateCaption(${qNum})" required>
+                                        <div class="option-circle">${val}</div>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div class="option-endpoints">
+                            <span>Nikdy / Zriedka</span>
+                            <span>Veľmi často / Vždy</span>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+        }
+
+        function updateCaption(qNum) {
+            const checked = document.querySelector(`input[name="q${qNum}"]:checked`);
+            const captionEl = document.getElementById(`caption_q${qNum}`);
+            if (checked && captionEl) {
+                captionEl.textContent = 'Vybraná odpoveď: ' + checked.dataset.label;
+            }
+        }
+
+        function getLabel(val) {
+            if(val === 1) return "Nikdy/Zriedka";
+            if(val === 2) return "Málokedy";
+            if(val === 3) return "Niekedy";
+            if(val === 4) return "Často";
+            if(val === 5) return "Veľmi často";
+            return "";
+        }
+
+        // Výpočet výsledkov
+        function calculateResults() {
+            const form = document.getElementById("ffmq-form");
+            if (!form.checkValidity()) {
+                alert("Prosím, odpovedzte na všetky otázky.");
+                const firstInvalid = form.querySelector("input:invalid");
+                if(firstInvalid) firstInvalid.scrollIntoView({behavior: "smooth", block: "center"});
+                return;
+            }
+
+            const scores = {};
+            for (let i = 1; i <= 39; i++) {
+                const val = document.querySelector(`input[name="q${i}"]:checked`).value;
+                scores[i] = parseInt(val);
+            }
+
+            const results = {};
+            let totalSum = 0;
+            let countSubscales = 0;
+
+            for (const [key, data] of Object.entries(subscales)) {
+                let sum = 0;
+                data.items.forEach(qIdx => {
+                    let val = scores[qIdx];
+                    // Reverzné skórovanie (1->5, 5->1)
+                    if (data.reverse.includes(qIdx)) {
+                        val = 6 - val; 
+                    }
+                    sum += val;
+                });
+                
+                // Priemer pre subškálu (pre konzistenciu s grafikou 1-5)
+                const average = sum / data.items.length;
+                results[key] = average;
+                
+                totalSum += average;
+                countSubscales++;
+            }
+
+            const totalScore = totalSum / countSubscales; // Celkový priemer 1-5
+            displayResults(results, totalScore);
+        }
+
+        function displayResults(results, totalScore) {
+            lastResults = results;
+            lastTotalScore = totalScore;
+            document.getElementById("ffmq-form").style.display = "none";
+            document.getElementById("intro-text").style.display = "none";
+            document.getElementById("results-section").style.display = "block";
+            window.scrollTo(0, 0);
+
+            const scoreDisplay = document.getElementById("total-score-display");
+            scoreDisplay.innerText = totalScore.toFixed(2);
+            
+            let scoreText = "";
+            let scoreColor = "";
+            if (totalScore < 2.5) { scoreText = "Nízka úroveň všímavosti"; scoreColor = "#A84A34"; }
+            else if (totalScore < 3.5) { scoreText = "Stredná úroveň všímavosti"; scoreColor = "#B6762A"; }
+            else { scoreText = "Vysoká úroveň všímavosti"; scoreColor = "#1F6E6A"; }
+            
+            document.getElementById("total-score-text").innerText = scoreText;
+            scoreDisplay.style.color = scoreColor;
+
+            renderChart(results);
+            renderInterpretations(results);
+        }
+
+        function renderChart(results) {
+            const ctx = document.getElementById('resultsChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: [
+                        'Pozorovanie', 
+                        'Popisovanie', 
+                        'Konanie s uvedomením', 
+                        'Nehodnotenie', 
+                        'Nereagovanie'
+                    ],
+                    datasets: [{
+                        label: 'Váš profil všímavosti',
+                        data: [
+                            results.OBS, 
+                            results.DES, 
+                            results.ACT, 
+                            results.NJ, 
+                            results.NR
+                        ],
+                        backgroundColor: 'rgba(31, 110, 106, 0.2)',
+                        borderColor: 'rgba(18, 77, 74, 1)',
+                        pointBackgroundColor: 'rgba(18, 77, 74, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(18, 77, 74, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        r: {
+                            angleLines: { display: true },
+                            suggestedMin: 1,
+                            suggestedMax: 5,
+                            pointLabels: {
+                                font: { size: 12, family: 'Lato' }
+                            },
+                            ticks: { stepSize: 1 }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function renderInterpretations(results) {
+            const container = document.getElementById("interpretations-container");
+            const order = ['OBS', 'DES', 'ACT', 'NJ', 'NR'];
+
+            order.forEach(key => {
+                const sub = subscales[key];
+                const score = results[key];
+                
+                const checkSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F6E6A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>';
+                const dashSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B6762A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>';
+                const warnSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A84A34" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+                let statusIcon = score >= 3.5 ? checkSvg : (score >= 2.5 ? dashSvg : warnSvg);
+                
+                const html = `
+                    <div class="interpretation-item">
+                        <div class="dim-title">
+                            <span>${sub.name}</span>
+                            <span>${statusIcon}</span>
+                        </div>
+                        <div class="small text-muted mb-2">Skóre: ${score.toFixed(1)} / 5</div>
+                        <div class="dim-desc">${sub.desc}</div>
+                        <div class="recommendation">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:-2px;"><path d="M9 18h6M10 22h4M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A5 5 0 0 0 8 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/></svg> <strong>Tip:</strong> ${sub.tip}
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+        }
+
+        // Spustenie
+        renderQuestions();
+
+        // --- KOPÍROVANIE VÝSLEDKU AKO TEXT / MARKDOWN ---
+        let lastResults = null;
+        let lastTotalScore = null;
+
+        function buildResultsMarkdown() {
+            if (!lastResults) return '';
+            const order = ['OBS', 'DES', 'ACT', 'NJ', 'NR'];
+            const lines = order.map(key => {
+                const sub = subscales[key];
+                const score = lastResults[key];
+                return `- ${sub.name}: ${score.toFixed(2)} / 5`;
+            }).join('\n');
+
+            let severity = 'Nízka úroveň všímavosti';
+            if (lastTotalScore >= 3.5) severity = 'Vysoká úroveň všímavosti';
+            else if (lastTotalScore >= 2.5) severity = 'Stredná úroveň všímavosti';
+
+            return `**FFMQ-SK – Dotazník piatich aspektov všímavosti**
+Dátum vyplnenia: ${new Date().toLocaleDateString('sk-SK')}
+
+**Celkové skóre:** ${lastTotalScore.toFixed(2)} / 5 — ${severity}
+
+**Skóre podľa aspektov:**
+${lines}
+
+---
+*Výsledok je orientačný, slúži ako podklad pre klinické posúdenie, nie je diagnózou.*`;
+        }
+
+        function copyResultsAsText() {
+            const text = buildResultsMarkdown();
+            if (!text) return;
+            const btn = document.getElementById('copyResultsBtn');
+            const originalHTML = btn.innerHTML;
+
+            function showSuccess() {
+                btn.innerHTML = 'Skopírované ✓';
+                btn.classList.add('copy-success');
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.classList.remove('copy-success');
+                }, 2000);
+            }
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(showSuccess).catch(() => fallbackCopy(text, showSuccess));
+            } else {
+                fallbackCopy(text, showSuccess);
+            }
+        }
+
+        function fallbackCopy(text, onSuccess) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try {
+                document.execCommand('copy');
+                onSuccess();
+            } catch (err) {
+                alert('Automatické kopírovanie zlyhalo. Skopírujte text manuálne:\n\n' + text);
+            }
+            document.body.removeChild(ta);
+        }
+
+    </script>
+</body>
+</html>
+
